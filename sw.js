@@ -1,0 +1,7 @@
+const CACHE = 'grc-studio-shell-v2.1';
+const scope = self.registration.scope;
+const SHELL = ['./','./index.html','./styles.css','./app.js','./curriculum.js','./firebase-config.js','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png'].map(p => new URL(p,scope).href);
+const sdk = ['firebase-app.js','firebase-auth.js','firebase-firestore.js'].map(x=>'https://www.gstatic.com/firebasejs/11.10.0/'+x);
+self.addEventListener('install', e => e.waitUntil((async()=>{ const c=await caches.open(CACHE); await c.addAll(SHELL); await Promise.allSettled(sdk.map(async u=>{const r=await fetch(u,{mode:'cors'});if(r.ok)await c.put(u,r);})); await self.skipWaiting();})()));
+self.addEventListener('activate', e=>e.waitUntil((async()=>{for(const k of await caches.keys()) if(k.startsWith('grc-studio-shell-')&&k!==CACHE)await caches.delete(k);await self.clients.claim();})()));
+self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET')return;const local=u.href.startsWith(scope)&& (SHELL.includes(u.href)||r.mode==='navigate');const library=u.origin==='https://www.gstatic.com'&&u.pathname.startsWith('/firebasejs/11.10.0/');if(!local&&!library)return;e.respondWith((async()=>{const c=await caches.open(CACHE);try{const res=await fetch(r);if(res.ok){await c.put(r,res.clone());return res;}if(!local)return res;}catch{}const hit=await c.match(r);if(hit)return hit;if(r.mode==='navigate')return (await c.match(new URL('./index.html',scope).href))||Response.error();return Response.error();})());});
