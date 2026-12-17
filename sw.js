@@ -1,6 +1,6 @@
-const CACHE='grc-studio-shell-v3.2';
+const CACHE='grc-studio-shell-v3.2.1';
 const scope=self.registration.scope;
-const assets=['./','./index.html','./styles.css?v=3.2','./app.js?v=3.2','./curriculum.js?v=3.2','./store.js?v=3.2','./firebase-config.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'].map(p=>new URL(p,scope).href);
+const assets=['./','./index.html','./styles.css?v=3.2.1','./app.js?v=3.2','./curriculum.js?v=3.2','./store.js?v=3.2','./firebase-config.js','./manifest.webmanifest','./icon-192.png','./icon-512.png'].map(p=>new URL(p,scope).href);
 const sdk=['firebase-app.js','firebase-auth.js','firebase-firestore.js'].map(p=>'https://www.gstatic.com/firebasejs/11.10.0/'+p);
 self.addEventListener('install',event=>event.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(assets);await Promise.allSettled(sdk.map(async url=>{const r=await fetch(url,{mode:'cors'});if(r.ok)await c.put(url,r);}));await self.skipWaiting();})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('grc-studio-shell-')&&k!==CACHE)await caches.delete(k);await self.clients.claim();})()));
