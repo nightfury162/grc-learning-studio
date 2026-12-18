@@ -196,7 +196,11 @@ function renderSyllabus(p,n){
  if(n.kind==='objective'){
   p.append(append(e('label',null,'objective'),completion(n),e('span','Subtopic completed')));
   const parent=getNode(n.parent);
-  if(parent?.description)append(p,e('h3','Key concept','list-title'),e('p',parent.description,'description'));
+  if(n.concepts?.length){
+   const points=e('ul',null,'lesson-concepts');
+   for(const idea of n.concepts)points.append(e('li',idea));
+   append(p,e('h3','Key concepts','list-title'),points);
+  }else if(parent?.description)append(p,e('h3','Topic context','list-title'),e('p',parent.description,'description'));
   inlineReading(p,n);
   const others=getChildren(n.parent).filter(o=>o.id!==n.id);
   if(others.length){
@@ -284,7 +288,7 @@ function settings(){const s=S.status();root.append(section('Settings & backup','
  panel(e('h3','Default curriculum'),e('p','Changes to individual default items can be reset through Edit mode. Your original progress IDs are preserved.','muted'),e('p','Default: '+D.nodes.filter(n=>n.kind==='topic').length+' topics · '+D.nodes.filter(n=>n.kind==='objective').length+' objectives · '+Object.keys(sources).length+' curated references.'),link('Official CISA outline ↗',sources.cisa.url)));
  root.append(g);}
 function archivedList(){const a=[...nodes.values()].filter(n=>n.archived);if(!a.length)return [e('p','No archived syllabus items.','muted')];return a.map(n=>row(append(e('div',null,'grow'),e('strong',n.title),e('p',path(n.id),'muted')),button('Restore',()=>patchNode(n.id,{archived:false}))));}
-function searchView(q){const lower=q.toLowerCase(),terms=lower.split(/\s+/).filter(Boolean),match=v=>terms.every(t=>v.toLowerCase().includes(t));root.append(section('Search results','Across all learning paths, resource titles, personal links and notes.'));let n=0;const box=panel();const results=[...nodes.values()].filter(x=>!x.invalid&&!isArchived(x.id)&&match([x.title,x.description||'',path(x.id),S.progress(x.id,'note'),getMeta(x.id).remark].join(' '))).slice(0,180);for(const x of results){n++;box.append(append(e('div',null,'list-row'),append(e('div',null,'grow'),e('strong',x.title),e('p',path(x.id),'muted')),button('Open',()=>chooseNode(x.id,'Syllabus',true))));}
+function searchView(q){const lower=q.toLowerCase(),terms=lower.split(/\s+/).filter(Boolean),match=v=>terms.every(t=>v.toLowerCase().includes(t));root.append(section('Search results','Across all learning paths, resource titles, personal links and notes.'));let n=0;const box=panel();const results=[...nodes.values()].filter(x=>!x.invalid&&!isArchived(x.id)&&match([x.title,x.description||'',x.reference||'',...(x.concepts||[]),path(x.id),S.progress(x.id,'note'),getMeta(x.id).remark].join(' '))).slice(0,180);for(const x of results){n++;box.append(append(e('div',null,'list-row'),append(e('div',null,'grow'),e('strong',x.title),e('p',path(x.id),'muted')),button('Open',()=>chooseNode(x.id,'Syllabus',true))));}
  for(const r of S.records().filter(r=>r.type==='link'&&!isArchived(r.topic)&&match([r.title,r.url,r.detail,path(r.topic)].join(' ')))){n++;box.append(personalBlock(r,true));}for(const r of Object.values(sources).filter(r=>match([r.title,r.url,r.access].join(' ')))){n++;box.append(append(e('div',null,'resource'),link(r.title+' ↗',r.url),e('p',r.access),e('p',r.status)));}if(!n)box.append(e('p','No matches. Try a broader search.','empty'));root.append(e('p',n+' results (up to 180 syllabus items shown).','muted'),box);}
 function render(){const tree=$('outline'),offset=tree?.dataset?.track===trackId?tree.scrollTop:0;rebuild();updateNav();root.replaceChildren();const q=$('search').value.trim();$('clear-search').hidden=!q;if(q){searchView(q);return;}if(page==='dashboard')dashboard();else if(page==='track'){trackPage();const tree=$('outline');if(tree)tree.scrollTop=offset;}else if(page==='resources')libraryView('resource');else if(page==='notes')libraryView('note');else if(page==='bookmarks')bookmarks();else if(page==='revision')revision();else if(page==='interview')interview();else settings();}
 /* Editing dialogs are separate from learning mode, and never change stable IDs. */

@@ -36,3 +36,7 @@
 .study-group.preview{margin:0 0 4px;padding:0 4px;border:0;border-bottom:1px solid var(--line);border-radius:0}
 .study-group.preview>summary{color:var(--accent2);font-size:13px;padding:6px 0 12px;background:none;margin:0}
 .study-group.preview[open]>.lesson-item{margin-left:6px}
+
+.lesson-concepts{padding-inline-start:1.25rem;margin:8px 0 18px;line-height:1.6}
+.lesson-concepts li+li{margin-top:8px}
+.lesson-concepts li::marker{color:var(--accent)}
