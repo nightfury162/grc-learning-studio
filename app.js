@@ -129,6 +129,13 @@ function outlinePanel(t){
  return tree;
 }
 function trackPage(){const t=getNode(trackId);if(!t){dashboard();return;}const all=covered(t.id);const actions=edit?[button('Edit path',()=>nodeDialog(t.id)),button('+ Add subject',()=>addDialog(t.id),'primary')]:[];root.append(section(t.title,all.done+' of '+all.total+' detailed objectives completed · '+all.topics+' topics',...actions),progress(all.done,all.total,t.title));
+ if(!selected&&!isArchived(t.id)){
+  for(const course of curated(t)){
+   const banner=e('section',null,'strip');
+   append(banner,row(e('strong',course.title),link('Open course ↗',course.url)),e('div',course.access));
+   root.append(banner);
+  }
+ }
  if(isArchived(t.id))root.append(e('div','This learning path is archived. Restore it from edit mode to include it in progress.','strip warn'));
  const layout=e('div',null,'study-layout');layout.style.marginTop='16px';const tree=outlinePanel(t);
  if(edit){const l=e('label',null,'muted'),cb=e('input');cb.type='checkbox';cb.checked=showArchived;cb.onchange=()=>{showArchived=cb.checked;render();};append(l,cb,' Show archived');tree.append(l);}
