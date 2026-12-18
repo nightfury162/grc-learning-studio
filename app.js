@@ -99,9 +99,9 @@ function dashboard(){
  if(c.legacy)root.append(e('div',c.legacy+' original topics were completed in the previous version. Their original completion is retained; the new detailed objectives are tracked separately.','strip'));
  root.append(e('h2','Learning paths','list-title'));const grid=e('div',null,'track-grid');
  for(const t of getChildren(null)){const n=covered(t.id),b=button('',()=>chooseTrack(t.id),'track-card card');append(b,row(e('h3',t.title),chip(pct(n.done,n.total)+'%',true)),progress(n.done,n.total,t.title),e('small',n.done+' of '+n.total+' objectives · '+n.topics+' topics'));grid.append(b);}root.append(grid);
- const cisa=base.get(Object.values(D.tracks)[4]);if(cisa){root.append(e('h2','CISA outline coverage','list-title'));const box=panel(e('p','Official topic mapping and exam weights. Coverage is based on the original detailed objectives, not edited or archived syllabus items.','muted'));
+ const cisa=base.get(D.tracks.CISA);if(cisa){root.append(e('h2','CISA outline coverage','list-title'));const box=panel(e('p','Official topic mapping and exam weights. Coverage is based on the original detailed objectives, not edited or archived syllabus items.','muted'));
  const domainSubjects=D.nodes.filter(n=>n.parent===cisa.id&&n.kind==='subject'&&!n.title.startsWith('Secondary'));for(let i=0;i<domainSubjects.length;i++){const subject=domainSubjects[i],mods=D.nodes.filter(n=>n.parent===subject.id).map(n=>n.id),ts=D.nodes.filter(n=>mods.includes(n.parent)&&n.official&&n.kind==='topic');const done=ts.filter(n=>D.nodes.filter(o=>o.parent===n.id&&o.kind==='objective').every(o=>S.progress(o.id,'done'))).length;const x=e('div',null,'resource');append(x,row(e('strong',subject.title),e('small',done+'/'+ts.length+' topic areas')),progress(done,ts.length,subject.title));box.append(x);}
- const taskObjectives=D.nodes.filter(n=>n.kind==='objective'&&n.title.startsWith('Task ')&&n.parent.startsWith('cisa-tasks:')),done=taskObjectives.filter(n=>S.progress(n.id,'done')).length;box.append(append(e('div',null,'resource'),row(e('strong','Secondary task statements'),e('small',done+'/'+taskObjectives.length)),progress(done,taskObjectives.length,'CISA task statements')),append(e('div',null,'chips'),link('ISACA official exam outline ↗',sources.cisa.url),link('Official free practice quiz ↗',sources.cisaquiz.url)));root.append(box);}
+ const taskObjectives=D.nodes.filter(n=>n.kind==='objective'&&n.title.startsWith('Task ')&&n.parent.startsWith('cisa-tasks:')),done=taskObjectives.filter(n=>S.progress(n.id,'done')).length;box.append(append(e('div',null,'resource'),row(e('strong','Secondary task statements'),e('small',done+'/'+taskObjectives.length)),progress(done,taskObjectives.length,'CISA task statements')),append(e('div',null,'chips'),link('ISACA official exam outline ↗',sources.cisa.url),link('Official free practice quiz ↗',sources.cisaquiz.url),...curated(cisa).map(course=>link(course.title+' ↗',course.url))));root.append(box);}
 }
 function treeRow(n){
  const wrap=e('div'),r=e('div',null,'tree-row'),subs=getChildren(n.id,edit&&showArchived),open=treeOpen.has(n.id);
@@ -129,18 +129,27 @@ function outlinePanel(t){
  return tree;
 }
 function trackPage(){const t=getNode(trackId);if(!t){dashboard();return;}const all=covered(t.id);const actions=edit?[button('Edit path',()=>nodeDialog(t.id)),button('+ Add subject',()=>addDialog(t.id),'primary')]:[];root.append(section(t.title,all.done+' of '+all.total+' detailed objectives completed · '+all.topics+' topics',...actions),progress(all.done,all.total,t.title));
- if(!selected&&!isArchived(t.id)){
-  for(const course of curated(t)){
+ // Keep the single path resource in view when opening a lesson scrolls to its detail panel.
+ const detail=e('section',null,'detail-panel');
+ detail.id='detail';detail.tabIndex=-1;
+ const studying=selected&&topTrack(selected)===t.id;
+ if(!isArchived(t.id)){
+  const pathCourses=curated(base.get(t.id)||t);
+  for(const course of pathCourses){
    const banner=e('section',null,'strip');
-   append(banner,row(e('strong',course.title),link('Open course ↗',course.url)),e('div',course.access));
-   root.append(banner);
+   const title=append(e('strong'),link('Open '+course.title+' ↗',course.url));
+   if(studying){
+    detail.append(append(banner,row(title,e('span',course.source==='roocisa'?'Full course · All 5 domains':'Full course'))));
+   }else{
+    root.append(append(banner,row(title,e('span',course.access))));
+   }
   }
  }
  if(isArchived(t.id))root.append(e('div','This learning path is archived. Restore it from edit mode to include it in progress.','strip warn'));
  const layout=e('div',null,'study-layout');layout.style.marginTop='16px';const tree=outlinePanel(t);
  if(edit){const l=e('label',null,'muted'),cb=e('input');cb.type='checkbox';cb.checked=showArchived;cb.onchange=()=>{showArchived=cb.checked;render();};append(l,cb,' Show archived');tree.append(l);}
  for(const n of getChildren(t.id,edit&&showArchived))tree.append(treeRow(n));if(!getChildren(t.id).length)tree.append(e('p','No active subjects yet. Use edit mode to add one.','empty'));layout.append(tree);
- const n=selected?getNode(selected):null;const detail=e('section',null,'detail-panel');detail.id='detail';detail.tabIndex=-1;if(n&&topTrack(n.id)===t.id){renderDetail(detail,n);}else{detail.append(e('h2','Choose a subject or topic'),e('p','Expand a subject to see its detailed syllabus. Open a topic for objectives, study materials, notes and interview practice.','description'));if(edit)detail.append(button('+ Add subject',()=>addDialog(t.id),'primary'));}
+ if(studying){renderDetail(detail,getNode(selected));}else{detail.append(e('h2','Choose a subject or topic'),e('p','Expand a subject to see its detailed syllabus. Open a topic for objectives, study materials, notes and interview practice.','description'));if(edit)detail.append(button('+ Add subject',()=>addDialog(t.id),'primary'));}
  layout.append(detail);root.append(layout);}
 function actionTools(n){const tools=e('div',null,'detail-tools');if(edit){append(tools,button('Edit',()=>nodeDialog(n.id)),allowed[n.kind]?.length?button('+ Add '+(n.kind==='topic'?'objective':'child'),()=>addDialog(n.id),'primary'):null,button(n.archived?'Restore':'Archive',()=>archiveNode(n)),n.kind!=='track'?button('Move',()=>moveDialog(n)):null,button('↑',()=>reorder(n,-1),'','Move earlier'),button('↓',()=>reorder(n,1),'','Move later'),n.kind==='topic'?button('Duplicate',()=>duplicateTopic(n)):null,base.has(n.id)&&S.record('node',n.id)&&!S.record('node',n.id).deleted?button('Reset default',()=>resetNode(n)):null);}
  return tools;}
